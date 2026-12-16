@@ -1,10 +1,8 @@
-# batching-strategies-sim
+# Simulating LLM batching strategies
 
-A discrete-time simulator that compares **static**, **dynamic
-(timer-based)** and **continuous (iteration-level)** batching for LLM
-decoding, plus **chunked prefill**. No GPU and no model: a small per-iteration
-cost model stands in for the hardware, so the scheduling policies can be
-compared on the same synthetic request stream in a fraction of a second.
+Compare static, timer-based and continuous batching on the same synthetic stream of LLM requests. The simulator also models chunked prefill. Its per-iteration cost model lets you compare latency and throughput without a GPU or model weights.
+
+[Run the project](#running-it) · [Code map](#code-map)
 
 ```text
 $ python -m batching run --n 64 --arrival-rate 4/s
@@ -208,20 +206,7 @@ timestamps), let the scheduler release finished rows, and record an
 `IterationRecord`. `metrics.compute_metrics` reduces the records and
 sequences to numbers; `timeline.render_timeline` draws them.
 
-```mermaid
-flowchart LR
-    W["workload.py<br/>Poisson arrivals, lognormal lengths"] --> R["RequestSpec list"]
-    R --> E["Engine.run loop<br/>(engine.py)"]
-    S["scheduler policy<br/>Static / Dynamic / Continuous(+chunked)"] -- "plan(now) → IterationPlan" --> E
-    E -- "release(end)" --> S
-    C["CostModel<br/>overhead + weights + rows + prefill tokens"] --> E
-    K["KV budget<br/>reservations"] --> S
-    E --> REC["IterationRecord + Sequence timings"]
-    REC --> M["metrics.py<br/>tok/s, TTFT, ITL, E2E, util"]
-    REC --> T["timeline.py<br/>ASCII grid"]
-    M --> CLI["cli.py run"]
-    T --> CLI
-```
+![Simulating LLM batching strategies · Architecture and data flow](docs/architecture.svg)
 
 ## Running it
 
