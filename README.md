@@ -27,14 +27,18 @@ logits. The arithmetic per weight is tiny, so a decode step is limited by
 memory bandwidth, not by compute: on a modern accelerator the step takes
 about the same time whether it produces one token or sixty-four. Batching
 several sequences into one step spreads that fixed weight-read cost over
-many tokens. The cost model in `batching/engine.py` captures exactly this:
+many tokens. The cost model in `batching/engine.py` captures this effect.
 
-```text
-iteration_ms = overhead + weight_read                       # paid once per step
-             + decode_token_ms * rows                       # tiny per row (KV reads) ...
-             + decode_token_ms_above_knee * max(0, rows - knee)   # ... until compute takes over
-             + prefill_token_ms * prompt_tokens_this_step   # prefill is compute-bound
+Let $`r`$ be the number of decode rows, $`k`$ the knee and $`p`$ the prompt tokens
+processed this step. The time in milliseconds is
+
+```math
+t=t_0+d_1\min(r,k)+d_2\max(0,r-k)+fp.
 ```
+
+The fixed cost $`t_0`$ covers overhead and reading the weights once. The first
+$`k`$ rows cost $`d_1`$ each. Additional rows cost $`d_2`$ each as compute takes
+over. Each prefill token costs $`f`$.
 
 With the defaults a step with 16 rows costs 9.8 ms and one with 1 row costs
 9.05 ms, so the 16-row step delivers almost 16x the tokens per second.
